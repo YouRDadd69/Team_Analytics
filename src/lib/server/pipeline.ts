@@ -248,7 +248,7 @@ export function buildRows(
     return {
       player_id: m?.playerId ?? null,
       ign_raw: p.ign,
-      alias_method: m?.method ?? null,
+      alias_method: (m?.method ?? null) as string | null,
       kills: trusted("kills"),
       assists: trusted("assists"),
       damage: trusted("damage"),

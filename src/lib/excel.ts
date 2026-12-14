@@ -36,6 +36,8 @@ export async function buildWorkbook(
   const tById = new Map(tournaments.map((t) => [t.id, t.name]));
   const short = (id: string) => id.slice(0, 8);
 
+  const db = wb.addWorksheet("Dashboard", { properties: { tabColor: { argb: GOLD } } }); // first sheet
+
   // ---- Data Records (source) ----
   const data = wb.addWorksheet("Data Records");
   header(data, [
@@ -158,8 +160,6 @@ export async function buildWorkbook(
   }
 
   // ---- Dashboard (computed values + live links to player sheet) ----
-  const db = wb.addWorksheet("Dashboard", { properties: { tabColor: { argb: GOLD } } });
-  wb.worksheets.unshift(wb.worksheets.pop()!);
   const team = computeTeamSummary(toTeamMatches(matches, stats));
   db.getColumn(1).width = 28; db.getColumn(2).width = 18;
   db.addRow(["FTD ANALYTICS — TEAM FIGHTERS"]).font = { bold: true, size: 16, color: { argb: GOLD } };

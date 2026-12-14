@@ -2,6 +2,7 @@ import { userClient } from "@/lib/server/supabase";
 import { loadAll } from "@/lib/server/data";
 import { dashboardData, num, pct, playerStatsMap } from "@/lib/server/analytics";
 import { LineCard } from "@/components/Charts";
+import type { PlayerStats } from "@/lib/core/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
                   ["Avg rating", (s) => num(s.avgRating)],
                   ["Avg contribution", (s) => pct(s.avgContribution)],
                   ["Consistency", (s) => pct(s.consistency)],
-                ] as [string, (s: ReturnType<typeof ps.get> & object) => string][]).map(([l, fn]) => (
+                ] as [string, (s: PlayerStats) => string][]).map(([l, fn]) => (
                   <tr key={l}><td>{l}</td>{chosen.map((p) => <td key={p.id}>{fn(ps.get(p.id)!)}</td>)}</tr>
                 ))}
               </tbody>

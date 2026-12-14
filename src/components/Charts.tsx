@@ -60,7 +60,7 @@ export function PieCard({ title, data }: { title: string; data: { name: string; 
             <Pie data={data} dataKey="value" nameKey="name" outerRadius={85} label={(e) => e.name}>
               {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
             </Pie>
-            <Tooltip {...tip} formatter={(v: number) => `${v.toFixed(1)}%`} />
+            <Tooltip {...tip} formatter={(v) => `${Number(v).toFixed(1)}%`} />
           </PieChart>
         </ResponsiveContainer>
       )}
