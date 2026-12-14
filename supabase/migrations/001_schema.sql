@@ -1,10 +1,11 @@
--- FTD Analytics — schema, RLS, atomic save function, seed.
--- Run in Supabase SQL editor (or `supabase db push`).
+-- FTD Analytics — SCHEMA (safe to run more than once).
+-- Run this first, then 002_seed.sql. The last line of this file says END OF FILE:
+-- if your paste does not end with that line, it was cut off; copy again.
 
 create extension if not exists pgcrypto;
 
 -- ---------- access control ----------
-create table team_members (
+create table if not exists team_members (
   user_id uuid primary key references auth.users(id) on delete cascade,
   role text not null default 'member' check (role in ('owner','member')),
   created_at timestamptz not null default now()
@@ -16,7 +17,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- registry ----------
-create table players (
+create table if not exists players (
   id uuid primary key default gen_random_uuid(),
   display_name text not null unique,
   slug text not null unique,
@@ -25,7 +26,7 @@ create table players (
   created_at timestamptz not null default now()
 );
 
-create table player_aliases (
+create table if not exists player_aliases (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references players(id) on delete cascade,
   alias text not null,
@@ -33,7 +34,7 @@ create table player_aliases (
   unique (alias)
 );
 
-create table tournaments (
+create table if not exists tournaments (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
   kind text not null default 'scrim' check (kind in ('scrim','tournament','ranked','other')),
@@ -43,7 +44,7 @@ create table tournaments (
 );
 
 -- ---------- screenshots & OCR ----------
-create table screenshots (
+create table if not exists screenshots (
   id uuid primary key default gen_random_uuid(),
   file_hash text not null unique,              -- sha256 of the uploaded bytes (exact re-upload guard)
   storage_path text,
@@ -58,7 +59,7 @@ create table screenshots (
   finished_at timestamptz
 );
 
-create table ocr_extractions (
+create table if not exists ocr_extractions (
   id uuid primary key default gen_random_uuid(),
   screenshot_id uuid not null references screenshots(id) on delete cascade,
   engine text not null,
@@ -70,7 +71,7 @@ create table ocr_extractions (
 );
 
 -- ---------- matches ----------
-create table matches (
+create table if not exists matches (
   id uuid primary key default gen_random_uuid(),
   fingerprint text not null unique,            -- duplicate protection across files
   screenshot_id uuid references screenshots(id) on delete set null,
@@ -87,10 +88,10 @@ create table matches (
   warnings jsonb not null default '[]',
   created_at timestamptz not null default now()
 );
-create index matches_played_at on matches (played_at desc);
-create index matches_map on matches (map);
+create index if not exists matches_played_at on matches (played_at desc);
+create index if not exists matches_map on matches (map);
 
-create table match_player_stats (
+create table if not exists match_player_stats (
   id uuid primary key default gen_random_uuid(),
   match_id uuid not null references matches(id) on delete cascade,
   player_id uuid references players(id),       -- null = IGN not matched to a registered player
@@ -105,10 +106,10 @@ create table match_player_stats (
   unique (match_id, ign_raw)
 );
 -- one registered player at most once per match (absent players simply have no row)
-create unique index mps_player_once on match_player_stats (match_id, player_id) where player_id is not null;
-create index mps_player on match_player_stats (player_id);
+create unique index if not exists mps_player_once on match_player_stats (match_id, player_id) where player_id is not null;
+create index if not exists mps_player on match_player_stats (player_id);
 
-create table corrections (
+create table if not exists corrections (
   id uuid primary key default gen_random_uuid(),
   match_id uuid not null references matches(id) on delete cascade,
   stat_id uuid references match_player_stats(id) on delete set null,
@@ -175,6 +176,7 @@ alter table matches enable row level security;
 alter table match_player_stats enable row level security;
 alter table corrections enable row level security;
 
+drop policy if exists "own membership" on team_members;
 create policy "own membership" on team_members for select using (user_id = auth.uid());
 
 do $$
@@ -183,6 +185,9 @@ begin
   foreach t in array array['players','player_aliases','tournaments','screenshots',
                            'ocr_extractions','matches','match_player_stats','corrections']
   loop
+    execute format('drop policy if exists "member read" on %I', t);
+    execute format('drop policy if exists "member insert" on %I', t);
+    execute format('drop policy if exists "member update" on %I', t);
     execute format('create policy "member read" on %I for select using (is_member())', t);
     execute format('create policy "member insert" on %I for insert with check (is_member())', t);
     execute format('create policy "member update" on %I for update using (is_member()) with check (is_member())', t);
@@ -190,30 +195,26 @@ begin
 end $$;
 
 -- deletes: only owners
+drop policy if exists "owner delete matches" on matches;
 create policy "owner delete matches" on matches for delete
   using (exists (select 1 from team_members where user_id = auth.uid() and role = 'owner'));
+drop policy if exists "owner delete aliases" on player_aliases;
 create policy "owner delete aliases" on player_aliases for delete
+  using (exists (select 1 from team_members where user_id = auth.uid() and role = 'owner'));
+
+drop policy if exists "owner delete players" on players;
+create policy "owner delete players" on players for delete
   using (exists (select 1 from team_members where user_id = auth.uid() and role = 'owner'));
 
 -- ---------- storage (private bucket) ----------
 insert into storage.buckets (id, name, public) values ('screenshots','screenshots', false)
 on conflict (id) do nothing;
 
+drop policy if exists "members read screenshots" on storage.objects;
 create policy "members read screenshots" on storage.objects for select
   using (bucket_id = 'screenshots' and is_member());
+drop policy if exists "members upload screenshots" on storage.objects;
 create policy "members upload screenshots" on storage.objects for insert
   with check (bucket_id = 'screenshots' and is_member());
 
--- ---------- seed ----------
-insert into players (display_name, slug) values
-  ('Deathcore','deathcore'),('Wish','wish'),('Eqnox','eqnox'),
-  ('DemiGod','demigod'),('Porag','porag'),('StatisQ','statisq');
-
-insert into players (display_name, slug, is_tryout) values ('Tomato','tomato', true);
-
-insert into player_aliases (player_id, alias)
-select id, a.alias from players p
-join (values ('tomato','XEsTOMATOnubbb'), ('deathcore','XEsDeathCore'),('eqnox','EQnoxx'),('eqnox','EQuinoXx'),
-             ('demigod','SHesDEMIGod'),('wish','XEsWiShn5')) as a(slug, alias)
-  on a.slug = p.slug;
--- Porag and StatisQ: no confirmed IGN yet. Add one in Settings → Aliases.
+-- END OF FILE

@@ -18,7 +18,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
     <>
       <h1>Player Comparison</h1>
       <form className="row card" style={{ marginBottom: 12 }}>
-        {players.map((p) => (
+        {players.filter((p) => p.active).map((p) => (
           <label key={p.id} className="row" style={{ gap: 4 }}>
             <input type="checkbox" name="p" value={p.slug} defaultChecked={picked.has(p.slug)} style={{ padding: 0 }} /> {p.display_name}
           </label>

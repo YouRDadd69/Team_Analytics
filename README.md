@@ -18,7 +18,7 @@ Expect a few typing/build errors on first `npm run typecheck` / `npm run build`;
 ## Setup
 
 1. `npm install`
-2. Create a Supabase project. Run `supabase/migrations/001_init.sql` in the SQL editor.
+2. Create a Supabase project. In the SQL editor run `supabase/migrations/001_schema.sql`, then `supabase/migrations/002_seed.sql` (each file ends with `-- END OF FILE`; if your paste doesn't, it was cut off, so copy again). Both are safe to run twice.
 3. Supabase → Authentication → create your users (email + password). Disable public sign-ups.
 4. Authorise users: in the SQL editor
    `insert into team_members (user_id, role) select id, 'owner' from auth.users where email = 'you@example.com';`
@@ -36,6 +36,10 @@ Upload your reference screenshot. Open the match and compare every cell with the
 ## Deploy (Vercel)
 
 Push to GitHub → import in Vercel → add the four environment variables → deploy. Upload route allows up to 120 s (`maxDuration`; confirm your Vercel plan permits it).
+
+## Players are dynamic
+
+Settings → **Players**: add, rename, switch Core/Tryout, retire/restore. Renaming keeps all history (profiles are tied to an id, not the name). If someone changes their in-game name, a new tryout profile appears automatically on their next screenshot; use **Merge** to fold it into the real player. The seed file is only a convenience; every name in it can be changed in the app.
 
 ## Adding / changing aliases
 

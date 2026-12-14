@@ -9,7 +9,7 @@ export interface Filters {
   player?: string; // slug
 }
 
-export interface PlayerRec { id: string; display_name: string; slug: string; is_tryout: boolean }
+export interface PlayerRec { id: string; display_name: string; slug: string; is_tryout: boolean; active: boolean }
 export interface MatchRec {
   id: string; played_at: string; map: string | null; mode: string | null;
   perspective: string | null; team_mode: string | null; placement: number | null;
@@ -27,7 +27,7 @@ export interface StatRec {
 const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 export async function loadAll(sb: SupabaseClient, f: Filters = {}) {
-  const { data: players } = await sb.from("players").select("id,display_name,slug,is_tryout").order("display_name");
+  const { data: players } = await sb.from("players").select("id,display_name,slug,is_tryout,active").order("display_name");
   const { data: tournaments } = await sb.from("tournaments").select("id,name,kind");
 
   let q = sb.from("matches").select("*").order("played_at", { ascending: true });

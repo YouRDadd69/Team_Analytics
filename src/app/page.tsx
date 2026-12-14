@@ -11,7 +11,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sb = await userClient();
   const { players, matches, stats, tournaments } = await loadAll(sb, f);
   // tryouts are tracked (and counted in team totals) but kept out of the core-six charts unless selected
-  const shown = f.player ? players.filter((p) => p.slug === f.player) : players.filter((p) => !p.is_tryout);
+  const shown = f.player ? players.filter((p) => p.slug === f.player) : players.filter((p) => p.active && !p.is_tryout);
   const d = dashboardData(shown, matches, stats);
   const maps = [...new Set(matches.map((m) => m.map).filter(Boolean))] as string[];
 

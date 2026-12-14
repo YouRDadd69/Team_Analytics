@@ -16,7 +16,7 @@ export default async function Players() {
         <table>
           <thead><tr><th>Player</th><th>Matches</th><th>Participation</th><th>Avg elims</th><th>Avg damage</th><th>Avg rating</th><th>Contribution</th></tr></thead>
           <tbody>
-            {players.map((p) => { const s = ps.get(p.id)!; return (
+            {players.filter((p) => p.active).map((p) => { const s = ps.get(p.id)!; return (
               <tr key={p.id}>
                 <td><Link href={`/players/${p.slug}`}>{p.display_name}</Link></td>
                 <td>{s.matches}</td><td>{pct(s.matchParticipation)}</td><td>{num(s.avgKills, 2)}</td>
